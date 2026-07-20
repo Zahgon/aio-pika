@@ -43,12 +43,10 @@ async def consumer(
     *,
     no_ack: bool,
 ) -> Any:
-    message = IncomingMessage(msg, no_ack=no_ack)
-    return await create_task(callback, message)
+    pass
 
 
 class Queue(AbstractQueue):
-    """AMQP queue abstraction"""
 
     __slots__ = (
         "__weakref__",
@@ -255,9 +253,6 @@ class Queue(AbstractQueue):
             timeout=timeout,
         )
 
-        # consumer_tag property is Optional[str] in practice this check
-        # should never take place, however, it protects against the case
-        # if the `None` comes from pamqp
         if consume_result.consumer_tag is None:
             raise RuntimeError("Consumer tag is None")
 
@@ -347,21 +342,7 @@ class Queue(AbstractQueue):
         no_wait: bool = False,
         timeout: TimeoutType = None,
     ) -> aiormq.spec.Queue.PurgeOk:
-        """Purge all messages from the queue.
-
-        :param no_wait: no wait response
-        :param timeout: execution timeout
-        :return: :class:`None`
-        """
-
-        log.info("Purging queue: %r", self)
-
-        channel = await self.channel.get_underlay_channel()
-        return await channel.queue_purge(
-            self.name,
-            nowait=no_wait,
-            timeout=timeout,
-        )
+        pass
 
     async def delete(
         self,
@@ -392,50 +373,7 @@ class Queue(AbstractQueue):
         return self.iterator()
 
     def iterator(self, **kwargs: Any) -> "AbstractQueueIterator":
-        """Returns an iterator for async for expression.
-
-        Full example:
-
-        .. code-block:: python
-
-            import aio_pika
-
-            async def main():
-                connection = await aio_pika.connect()
-
-                async with connection:
-                    channel = await connection.channel()
-
-                    queue = await channel.declare_queue('test')
-
-                    async with queue.iterator() as q:
-                        async for message in q:
-                            print(message.body)
-
-        When your program runs with run_forever the iterator will be closed
-        in background. In this case the context processor for iterator might
-        be skipped and the queue might be used in the "async for"
-        expression directly.
-
-        .. code-block:: python
-
-            import aio_pika
-
-            async def main():
-                connection = await aio_pika.connect()
-
-                async with connection:
-                    channel = await connection.channel()
-
-                    queue = await channel.declare_queue('test')
-
-                    async for message in queue:
-                        print(message.body)
-
-        :return: QueueIterator
-        """
-
-        return QueueIterator(self, **kwargs)
+        pass
 
 
 class QueueIterator(AbstractQueueIterator):
@@ -443,7 +381,7 @@ class QueueIterator(AbstractQueueIterator):
 
     @property
     def consumer_tag(self) -> Optional[ConsumerTag]:
-        return getattr(self, "_consumer_tag", None)
+        pass
 
     async def close(self) -> None:
         await self._on_close(self._amqp_queue, None)
@@ -453,8 +391,7 @@ class QueueIterator(AbstractQueueIterator):
     async def _set_closed(
         self, _channel: Optional[AbstractQueue], exc: Optional[BaseException]
     ) -> None:
-        if not self._closed.done():
-            self._closed.set_result(True)
+        pass
 
     async def _on_close(
         self, _channel: Optional[AbstractQueue], _exc: Optional[BaseException]
@@ -482,7 +419,6 @@ class QueueIterator(AbstractQueueIterator):
             return
 
         exceptions = []
-        # Reject all messages that have been received and in the buffer/cache.
         while not self._queue.empty():
             msg = self._queue.get_nowait()
 
@@ -543,11 +479,10 @@ class QueueIterator(AbstractQueueIterator):
         self._amqp_queue.close_callbacks.add(self._set_closed, weak=True)
 
     def _propagate_closed(self, _: Future) -> None:
-        self._message_or_closed.set()
+        pass
 
     async def on_message(self, message: AbstractIncomingMessage) -> None:
-        await self._queue.put(message)
-        self._message_or_closed.set()
+        pass
 
     async def consume(self) -> None:
         self._consumer_tag = await self._amqp_queue.consume(

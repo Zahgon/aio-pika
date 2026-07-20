@@ -31,7 +31,6 @@ log = get_logger(__name__)
 
 
 class RobustConnection(Connection, AbstractRobustConnection):
-    """Robust connection"""
 
     CHANNEL_REOPEN_PAUSE = 1
     CHANNEL_CLASS: Type[RobustChannel] = RobustChannel
@@ -76,7 +75,7 @@ class RobustConnection(Connection, AbstractRobustConnection):
 
     @property
     def reconnecting(self) -> bool:
-        return self._reconnect_lock.locked()
+        pass
 
     def __repr__(self) -> str:
         return (
@@ -85,24 +84,7 @@ class RobustConnection(Connection, AbstractRobustConnection):
         )
 
     async def _on_connection_close(self, closing: asyncio.Future) -> None:
-        try:
-            await super()._on_connection_close(closing)
-        except Exception:
-            log.exception(
-                "Failed to execute close callbacks for %s",
-                self,
-            )
-
-        if self._close_called or self.is_closed:
-            return
-
-        log.info(
-            "Connection to %s closed. Reconnecting after %r seconds.",
-            self,
-            self.reconnect_interval,
-        )
-
-        self.__connection_close_event.set()
+        pass
 
     async def _on_connected(self) -> None:
         await super()._on_connected()
@@ -112,8 +94,6 @@ class RobustConnection(Connection, AbstractRobustConnection):
             raise RuntimeError("No active transport for connection %r", self)
 
         try:
-            # Make a copy of the channels to iterate on, to guard from
-            # concurrent updates to the set.
             for channel in tuple(self.__channels):
                 try:
                     await channel.restore()
@@ -151,7 +131,6 @@ class RobustConnection(Connection, AbstractRobustConnection):
             if self.is_closed or self._close_called:
                 return
 
-            # noinspection PyBroadException
             try:
                 self.transport = None
                 self.connected.clear()
@@ -224,11 +203,7 @@ class RobustConnection(Connection, AbstractRobustConnection):
         await self.connected.wait()
 
     async def reconnect(self) -> None:
-        if self.transport:
-            await self.transport.connection.close()
-
-        await self.connect()
-        await self.reconnect_callbacks()
+        pass
 
     def channel(
         self,

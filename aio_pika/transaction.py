@@ -37,29 +37,19 @@ class Transaction(AbstractTransaction):
         self,
         timeout: TimeoutType = None,
     ) -> aiormq.spec.Tx.SelectOk:
-        channel = await self.channel.get_underlay_channel()
-        result = await channel.tx_select(timeout=timeout)
-
-        self.state = TransactionState.STARTED
-        return result
+        pass
 
     async def rollback(
         self,
         timeout: TimeoutType = None,
     ) -> commands.Tx.RollbackOk:
-        channel = await self.channel.get_underlay_channel()
-        result = await channel.tx_rollback(timeout=timeout)
-        self.state = TransactionState.ROLLED_BACK
-        return result
+        pass
 
     async def commit(
         self,
         timeout: TimeoutType = None,
     ) -> commands.Tx.CommitOk:
-        channel = await self.channel.get_underlay_channel()
-        result = await channel.tx_commit(timeout=timeout)
-        self.state = TransactionState.COMMITED
-        return result
+        pass
 
     async def __aenter__(self) -> "Transaction":
         await self.select()

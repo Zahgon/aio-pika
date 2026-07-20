@@ -70,52 +70,27 @@ class Pool(Generic[T]):
 
     @property
     def is_closed(self) -> bool:
-        return self.__closed
+        pass
 
     def acquire(self) -> "PoolItemContextManager[T]":
-        if self.__closed:
-            raise PoolInvalidStateError("acquire operation on closed pool")
-
-        return PoolItemContextManager[T](self)
+        pass
 
     @property
     def _has_released(self) -> bool:
-        return self.__items.qsize() > 0
+        pass
 
     @property
     def _is_overflow(self) -> bool:
-        if self.__max_size:
-            return self.__created >= self.__max_size or self._has_released
-        return self._has_released
+        pass
 
     async def _create_item(self) -> T:
-        if self.__closed:
-            raise PoolInvalidStateError("create item operation on closed pool")
-
-        async with self.__lock:
-            if self._is_overflow:
-                return await self.__items.get()
-
-            log.debug("Creating a new instance of %r", self.__constructor)
-            item = await self.__constructor(*self.__constructor_args)
-            self.__created += 1
-            self.__item_set.add(item)
-            return item
+        pass
 
     async def _get(self) -> T:
-        if self.__closed:
-            raise PoolInvalidStateError("get operation on closed pool")
-
-        if self._is_overflow:
-            return await self.__items.get()
-
-        return await self._create_item()
+        pass
 
     def put(self, item: T) -> None:
-        if self.__closed:
-            raise PoolInvalidStateError("put operation on closed pool")
-
-        self.__items.put_nowait(item)
+        pass
 
     async def close(self) -> None:
         async with self.__lock:
@@ -151,7 +126,6 @@ class PoolItemContextManager(Generic[T], AsyncContextManager):
         self.item: T
 
     async def __aenter__(self) -> T:
-        # noinspection PyProtectedMember
         self.item = await self.pool._get()
         return self.item
 

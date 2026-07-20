@@ -63,7 +63,7 @@ class Worker:
         """
 
         async def closer() -> None:
-            await self.queue.cancel(self.consumer_tag)
+            pass
 
         return create_task(closer)
 
@@ -115,17 +115,14 @@ class Master(Base):
 
     @property
     def exchange(self) -> AbstractExchange:
-        return self.channel.default_exchange
+        pass
 
     @staticmethod
     def on_message_returned(
         channel: Optional[AbstractChannel],
         message: AbstractIncomingMessage,
     ) -> None:
-        log.warning(
-            "Message returned. Probably destination queue does not exists: %r",
-            message,
-        )
+        pass
 
     def serialize(self, data: Any) -> bytes:
         """Serialize data to the bytes.
@@ -138,14 +135,7 @@ class Master(Base):
         return super().serialize(data)
 
     def deserialize(self, data: bytes) -> Any:
-        """Deserialize data from bytes.
-        Uses `pickle` by default.
-        You should overlap this method when you want to change serializer
-
-        :param data: Data which will be deserialized
-        :returns: :class:`Any`
-        """
-        return super().deserialize(data)
+        pass
 
     @classmethod
     async def execute(
@@ -153,37 +143,21 @@ class Master(Base):
         func: CallbackType,
         kwargs: Any,
     ) -> T:
-        kwargs = kwargs or {}
-
-        if not isinstance(kwargs, dict):
-            logging.error("Bad kwargs %r received for the %r", kwargs, func)
-            raise RejectMessage(requeue=False)
-
-        return await func(**kwargs)
+        pass
 
     async def on_message(
         self,
         func: CallbackType,
         message: AbstractIncomingMessage,
     ) -> None:
-        async with message.process(
-            requeue=self._requeue,
-            reject_on_redelivered=self._reject_on_redelivered,
-            ignore_processed=True,
-        ):
-            try:
-                await self.execute(func, self.deserialize(message.body))
-            except RejectMessage as e:
-                await message.reject(requeue=e.requeue)
-            except NackMessage as e:
-                await message.nack(requeue=e.requeue)
+        pass
 
     async def create_queue(
         self,
         queue_name: str,
         **kwargs: Any,
     ) -> AbstractQueue:
-        return await self.channel.declare_queue(queue_name, **kwargs)
+        pass
 
     async def create_worker(
         self,
@@ -191,13 +165,7 @@ class Master(Base):
         func: CallbackType,
         **kwargs: Any,
     ) -> Worker:
-        """Creates a new :class:`Worker` instance."""
-        queue = await self.create_queue(queue_name, **kwargs)
-        consumer_tag = await queue.consume(
-            partial(self.on_message, ensure_awaitable(func)),
-        )
-
-        return Worker(queue, consumer_tag, self.loop)
+        pass
 
     async def create_task(
         self,
@@ -240,4 +208,4 @@ class CompressedJsonMaster(Master):
         )
 
     def deserialize(self, data: bytes) -> Any:
-        return self.SERIALIZER.loads(gzip.decompress(data))
+        pass

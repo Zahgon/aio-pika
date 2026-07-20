@@ -158,36 +158,25 @@ class RobustQueue(Queue, AbstractRobustQueue):
         return result
 
     def iterator(self, **kwargs: Any) -> AbstractQueueIterator:
-        return RobustQueueIterator(self, **kwargs)
+        pass
 
 
 class RobustQueueIterator(QueueIterator):
-    """Queue iterator that survives channel reconnection.
-
-    This iterator handles channel disconnection/reconnection gracefully
-    by waiting for channel restoration instead of raising StopAsyncIteration.
-    """
 
     RETRY_DELAY: float = 0.5
 
     def __init__(self, queue: Queue, **kwargs: Any):
         super().__init__(queue, **kwargs)
 
-        # Remove close callback to survive reconnection
         self._amqp_queue.close_callbacks.discard(self._set_closed)
 
-        # But listen to connection close to stop iteration when
-        # connection is intentionally closed
         channel = self._amqp_queue.channel
         if hasattr(channel, "_connection"):
             connection = channel._connection
             connection.closed().add_done_callback(self._on_connection_closed)
 
     def _on_connection_closed(self, _: asyncio.Future) -> None:
-        """Handle connection closed - set _closed to stop iteration."""
-        if not self._closed.done():
-            self._closed.set_result(True)
-        self._message_or_closed.set()
+        pass
 
     async def consume(self) -> None:
         """Consume with retry on channel errors.
@@ -197,7 +186,6 @@ class RobustQueueIterator(QueueIterator):
         """
         while True:
             try:
-                # Wait for channel to be fully ready before consuming
                 channel = self._amqp_queue.channel
                 if hasattr(channel, "ready"):
                     await channel.ready()
@@ -208,7 +196,6 @@ class RobustQueueIterator(QueueIterator):
                     "Channel invalid state in %r, waiting for restoration",
                     self,
                 )
-                # Backoff to prevent CPU spinning during reconnection
                 await asyncio.sleep(self.RETRY_DELAY)
 
     async def __anext__(self) -> AbstractIncomingMessage:
@@ -219,7 +206,6 @@ class RobustQueueIterator(QueueIterator):
         reconnection instead of raising StopAsyncIteration.
         """
         while True:
-            # Check if explicitly closed
             if self._closed.done():
                 raise StopAsyncIteration
 
@@ -236,7 +222,6 @@ class RobustQueueIterator(QueueIterator):
                 try:
                     await coroutine
                 except (asyncio.TimeoutError, asyncio.CancelledError):
-                    # Handle timeout same as parent class
                     if timeout is not None:
                         timeout_val = (
                             timeout
@@ -264,7 +249,6 @@ class RobustQueueIterator(QueueIterator):
 
                     raise
 
-            # Check queue for messages
             if not self._queue.empty():
                 msg = self._queue.get_nowait()
 
@@ -277,37 +261,28 @@ class RobustQueueIterator(QueueIterator):
 
                 return msg
 
-            # Queue is empty - check if this is a reconnection scenario
             channel = self._amqp_queue.channel
             if hasattr(channel, "ready"):
-                # This is a RobustChannel - check if connection is still alive
                 if hasattr(channel, "_connection"):
                     connection = channel._connection
-                    # Only wait for reconnection if connection wasn't
-                    # intentionally closed
                     if not connection.is_closed and not connection.close_called:
-                        # Connection is alive, channel is being restored
                         log.debug(
                             "%r queue empty during channel restoration, "
                             "waiting for reconnection",
                             self,
                         )
 
-                        # Clear the event and wait for channel restoration
                         self._message_or_closed.clear()
 
                         try:
-                            # Wait for channel to become ready
                             await asyncio.wait_for(
                                 channel.ready(),
                                 timeout=60.0,
                             )
 
-                            # Re-establish consumer if needed
                             if not hasattr(self, "_consumer_tag"):
                                 await self.consume()
 
-                            # Continue loop to wait for new messages
                             continue
                         except asyncio.TimeoutError:
                             log.error(
@@ -316,7 +291,6 @@ class RobustQueueIterator(QueueIterator):
                             )
                             raise StopAsyncIteration
 
-            # Truly empty and not reconnecting - stop iteration
             raise StopAsyncIteration
 
 

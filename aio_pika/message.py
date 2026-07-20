@@ -29,7 +29,7 @@ log = get_logger(__name__)
 
 
 def to_milliseconds(seconds: Union[float, int]) -> int:
-    return int(seconds * MILLISECONDS)
+    pass
 
 
 @singledispatch
@@ -39,24 +39,23 @@ def encode_expiration(value: Any) -> Optional[str]:
 
 @encode_expiration.register(datetime)
 def encode_expiration_datetime(value: datetime) -> str:
-    now = datetime.now(tz=value.tzinfo)
-    return str(to_milliseconds((value - now).total_seconds()))
+    pass
 
 
 @encode_expiration.register(int)
 @encode_expiration.register(float)
 def encode_expiration_number(value: Union[int, float]) -> str:
-    return str(to_milliseconds(value))
+    pass
 
 
 @encode_expiration.register(timedelta)
 def encode_expiration_timedelta(value: timedelta) -> str:
-    return str(int(value.total_seconds() * MILLISECONDS))
+    pass
 
 
 @encode_expiration.register(NoneType)
 def encode_expiration_none(_: Any) -> None:
-    return None
+    pass
 
 
 @singledispatch
@@ -66,12 +65,12 @@ def decode_expiration(t: Any) -> Optional[float]:
 
 @decode_expiration.register(str)
 def decode_expiration_str(t: str) -> float:
-    return float(t) / MILLISECONDS
+    pass
 
 
 @decode_expiration.register(NoneType)
 def decode_expiration_none(_: Any) -> None:
-    return None
+    pass
 
 
 @singledispatch
@@ -81,23 +80,23 @@ def encode_timestamp(value: Any) -> Optional[datetime]:
 
 @encode_timestamp.register(datetime)
 def encode_timestamp_datetime(value: datetime) -> datetime:
-    return value
+    pass
 
 
 @encode_timestamp.register(float)
 @encode_timestamp.register(int)
 def encode_timestamp_number(value: Union[int, float]) -> datetime:
-    return datetime.fromtimestamp(value, tz=timezone.utc)
+    pass
 
 
 @encode_timestamp.register(timedelta)
 def encode_timestamp_timedelta(value: timedelta) -> datetime:
-    return datetime.now(tz=timezone.utc) + value
+    pass
 
 
 @encode_timestamp.register(NoneType)
 def encode_timestamp_none(_: Any) -> None:
-    return None
+    pass
 
 
 @singledispatch
@@ -107,12 +106,12 @@ def decode_timestamp(value: Any) -> Optional[datetime]:
 
 @decode_timestamp.register(datetime)
 def decode_timestamp_datetime(value: datetime) -> datetime:
-    return value
+    pass
 
 
 @decode_timestamp.register(NoneType)
 def decode_timestamp_none(_: Any) -> None:
-    return None
+    pass
 
 
 V = TypeVar("V")
@@ -125,11 +124,10 @@ def optional(
     func: Union[Callable[[V], T], Type[T]],
     default: Optional[D] = None,
 ) -> Union[T, D]:
-    return func(value) if value else default  # type: ignore
+    pass
 
 
 class Message(AbstractMessage):
-    """AMQP message abstraction"""
 
     __slots__ = (
         "app_id",
@@ -212,23 +210,11 @@ class Message(AbstractMessage):
 
     @property
     def headers_raw(self) -> HeadersType:
-        warnings.warn(
-            f"{self.__class__.__name__}.headers_raw deprecated, please use "
-            f"{self.__class__.__name__}.headers instead.",
-            DeprecationWarning,
-        )
-        return self.headers
+        pass
 
     @staticmethod
     def _as_bytes(value: Any) -> bytes:
-        if isinstance(value, bytes):
-            return value
-        elif isinstance(value, str):
-            return value.encode()
-        elif value is None:
-            return b""
-        else:
-            return str(value).encode()
+        pass
 
     def info(self) -> MessageInfo:
         return MessageInfo(
@@ -256,30 +242,11 @@ class Message(AbstractMessage):
 
     @property
     def locked(self) -> bool:
-        """is message locked
-
-        :return: :class:`bool`
-        """
-        return bool(self.__lock)
+        pass
 
     @property
     def properties(self) -> aiormq.spec.Basic.Properties:
-        """Build :class:`aiormq.spec.Basic.Properties` object"""
-        return aiormq.spec.Basic.Properties(
-            app_id=self.app_id,
-            content_encoding=self.content_encoding,
-            content_type=self.content_type,
-            correlation_id=self.correlation_id,
-            delivery_mode=self.delivery_mode,
-            expiration=encode_expiration(self.expiration),
-            headers=self.headers,
-            message_id=self.message_id,
-            message_type=self.type,
-            priority=self.priority,
-            reply_to=self.reply_to,
-            timestamp=self.timestamp,
-            user_id=self.user_id,
-        )
+        pass
 
     def __repr__(self) -> str:
         return "{name}:{repr}".format(
@@ -320,29 +287,6 @@ class Message(AbstractMessage):
 
 
 class IncomingMessage(Message, AbstractIncomingMessage):
-    """Incoming message is seems like Message but has additional methods for
-    message acknowledgement.
-
-    Depending on the acknowledgement mode used, RabbitMQ can consider a
-    message to be successfully delivered either immediately after it is sent
-    out (written to a TCP socket) or when an explicit ("manual") client
-    acknowledgement is received. Manually sent acknowledgements can be
-    positive or negative and use one of the following protocol methods:
-
-    * basic.ack is used for positive acknowledgements
-    * basic.nack is used for negative acknowledgements (note: this is a RabbitMQ
-      extension to AMQP 0-9-1)
-    * basic.reject is used for negative acknowledgements but has one limitation
-      compared to basic.nack
-
-    Positive acknowledgements simply instruct RabbitMQ to record a message as
-    delivered. Negative acknowledgements with basic.reject have the same effect.
-    The difference is primarily in the semantics: positive acknowledgements
-    assume a message was successfully processed while their negative
-    counterpart suggests that a delivery wasn't processed but still should
-    be deleted.
-
-    """
 
     __slots__ = (
         "_loop",
@@ -406,95 +350,13 @@ class IncomingMessage(Message, AbstractIncomingMessage):
         reject_on_redelivered: bool = False,
         ignore_processed: bool = False,
     ) -> AbstractProcessContext:
-        """Context manager for processing the message
-
-            >>> async def on_message_received(message: IncomingMessage):
-            ...    async with message.process():
-            ...        # When exception will be raised
-            ...        # the message will be rejected
-            ...        print(message.body)
-
-        Example with ignore_processed=True
-
-            >>> async def on_message_received(message: IncomingMessage):
-            ...    async with message.process(ignore_processed=True):
-            ...        # Now (with ignore_processed=True) you may reject
-            ...        # (or ack) message manually too
-            ...        if True:  # some reasonable condition here
-            ...            await message.reject()
-            ...        print(message.body)
-
-        :param requeue: Requeue message when exception.
-        :param reject_on_redelivered:
-            When True message will be rejected only when
-            message was redelivered.
-        :param ignore_processed: Do nothing if message already processed
-
-        """
-        return ProcessContext(
-            self,
-            requeue=requeue,
-            reject_on_redelivered=reject_on_redelivered,
-            ignore_processed=ignore_processed,
-        )
+        pass
 
     async def ack(self, multiple: bool = False) -> None:
-        """Send basic.ack is used for positive acknowledgements
-
-        .. note::
-            This method looks like a blocking-method, but actually it just
-            sends bytes to the socket and doesn't require any responses from
-            the broker.
-
-        :param multiple: If set to True, the message's delivery tag is
-                         treated as "up to and including", so that multiple
-                         messages can be acknowledged with a single method.
-                         If set to False, the ack refers to a single message.
-        :return: None
-        """
-        if self.__no_ack:
-            raise TypeError('Can\'t ack message with "no_ack" flag')
-
-        if self.__processed:
-            raise MessageProcessError("Message already processed", self)
-
-        if self.delivery_tag is not None:
-            await self.channel.basic_ack(
-                delivery_tag=self.delivery_tag,
-                multiple=multiple,
-            )
-
-        self.__processed = True
-
-        if not self.locked:
-            self.lock()
+        pass
 
     async def reject(self, requeue: bool = False) -> None:
-        """When `requeue=True` the message will be returned to queue.
-        Otherwise, message will be dropped.
-
-        .. note::
-            This method looks like a blocking-method, but actually it just
-            sends bytes to the socket and doesn't require any responses from
-            the broker.
-
-        :param requeue: bool
-        """
-        if self.__no_ack:
-            raise TypeError('This message has "no_ack" flag.')
-
-        if self.__processed:
-            raise MessageProcessError("Message already processed", self)
-
-        if self.delivery_tag is not None:
-            await self.channel.basic_reject(
-                delivery_tag=self.delivery_tag,
-                requeue=requeue,
-            )
-
-        self.__processed = True
-        if not self.locked:
-            self.lock()
+        pass
 
     async def nack(
         self,
@@ -537,7 +399,7 @@ class IncomingMessage(Message, AbstractIncomingMessage):
 
     @property
     def processed(self) -> bool:
-        return self.__processed
+        pass
 
 
 class ReturnedMessage(IncomingMessage):

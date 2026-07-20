@@ -33,22 +33,11 @@ T = TypeVar("T")
 
 
 def iscoroutinepartial(fn: Callable[..., Any]) -> bool:
-    """
-    Use Python 3.8's inspect.iscoroutinefunction() instead
-    """
-    warnings.warn(
-        "Use inspect.iscoroutinefunction() instead.", DeprecationWarning
-    )
-    return asyncio.iscoroutinefunction(fn)
+    pass
 
 
 def _task_done(future: asyncio.Future) -> None:
-    try:
-        exc = future.exception()
-        if exc is not None:
-            raise exc
-    except asyncio.CancelledError:
-        pass
+    pass
 
 
 def create_task(
@@ -65,15 +54,7 @@ def create_task(
         return task
 
     def run(future: asyncio.Future) -> Optional[asyncio.Future]:
-        if future.done():
-            return None
-
-        try:
-            future.set_result(func(*args, **kwargs))
-        except Exception as e:
-            future.set_exception(e)
-
-        return future
+        pass
 
     future = loop.create_future()
     future.add_done_callback(_task_done)
@@ -200,23 +181,13 @@ class CallbackCollection(
 
     @property
     def is_frozen(self) -> bool:
-        return isinstance(self.__callbacks, frozenset)
+        pass
 
     def freeze(self) -> None:
-        if self.is_frozen:
-            raise RuntimeError("Collection already frozen")
-
-        with self.__lock:
-            self.__callbacks = frozenset(self.__callbacks)
-            self.__weak_callbacks = WeakSet(self.__weak_callbacks)
+        pass
 
     def unfreeze(self) -> None:
-        if not self.is_frozen:
-            raise RuntimeError("Collection is not frozen")
-
-        with self.__lock:
-            self.__callbacks = set(self.__callbacks)
-            self.__weak_callbacks = WeakSet(self.__weak_callbacks)
+        pass
 
     def __contains__(self, x: object) -> bool:
         return x in self.__callbacks or x in self.__weak_callbacks
@@ -314,27 +285,7 @@ class OneShotCallback:
             raise
 
     async def __task_inner(self, *args: Any, **kwargs: Any) -> None:
-        async with self.__lock:
-            if self.finished.is_set():
-                return
-
-            try:
-                await self.callback(*args, **kwargs)
-            except Exception as exc:
-                log.error(
-                    "Callback %r error: %s: %s",
-                    self,
-                    type(exc).__name__,
-                    exc,
-                )
-                log.debug(
-                    "Full traceback for callback %r error",
-                    self,
-                    exc_info=True,
-                )
-            finally:
-                self.loop.call_soon(self.finished.set)
-                del self.callback
+        pass
 
     def __call__(self, *args: Any, **kwargs: Any) -> Awaitable[Any]:
         if self.finished.is_set() or self.__task is not None:
@@ -362,22 +313,7 @@ def ensure_awaitable(
 
     @wraps(func)
     async def wrapper(*args: _Params.args, **kwargs: _Params.kwargs) -> T:
-        nonlocal func  # noqa
-
-        result = func(*args, **kwargs)
-        if not hasattr(result, "__await__"):
-            warnings.warn(
-                f"Function {func!r} returned a non awaitable result."
-                "This may be bad for performance or may blocks the "
-                "event loop, you should pay attention to this. This "
-                "warning is here in an attempt to maintain backwards "
-                "compatibility and will simply be removed in "
-                "future releases.",
-                DeprecationWarning,
-            )
-            return result
-
-        return await result
+        pass
 
     return wrapper
 

@@ -49,10 +49,4 @@ class Base:
         return self.SERIALIZER.dumps(data)
 
     def deserialize(self, data: bytes) -> Any:
-        """Deserialize data from bytes.
-        Uses `pickle` by default.
-        You should overlap this method when you want to change serializer
-
-        :param data: Data which will be deserialized
-        """
-        return self.SERIALIZER.loads(data)
+        pass

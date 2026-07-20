@@ -19,7 +19,6 @@ log = get_logger(__name__)
 
 
 class Exchange(AbstractExchange):
-    """Exchange abstraction"""
 
     channel: AbstractChannel
 
@@ -189,7 +188,6 @@ class Exchange(AbstractExchange):
         )
 
         if self.internal:
-            # Caught on the client side to prevent channel closure
             raise ValueError(
                 f"Can not publish to internal exchange: '{self.name}'!",
             )

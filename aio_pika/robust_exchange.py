@@ -20,7 +20,6 @@ log = get_logger(__name__)
 
 
 class RobustExchange(Exchange, AbstractRobustExchange):
-    """Exchange abstraction"""
 
     _bindings: Dict[Union[AbstractExchange, str], Dict[str, Any]]
 
@@ -59,7 +58,6 @@ class RobustExchange(Exchange, AbstractRobustExchange):
             )
         async with self.__restore_lock:
             try:
-                # special case for default exchange
                 if self.name == "":
                     return
 

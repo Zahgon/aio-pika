@@ -41,7 +41,6 @@ ConnectionType = TypeVar("ConnectionType", bound=AbstractConnection)
 
 
 class Connection(AbstractConnection):
-    """Connection abstraction"""
 
     CHANNEL_CLASS: Type[Channel] = Channel
     PARAMETERS: Tuple[ConnectionParameter, ...] = (
@@ -61,11 +60,11 @@ class Connection(AbstractConnection):
 
     @property
     def is_closed(self) -> bool:
-        return self._closed.done()
+        pass
 
     @property
     def close_called(self) -> bool:
-        return self._close_called
+        pass
 
     async def close(
         self,
@@ -80,20 +79,11 @@ class Connection(AbstractConnection):
             self._closed.set_result(True)
 
     def closed(self) -> Awaitable[Literal[True]]:
-        return self._closed
+        pass
 
     @classmethod
     def _parse_parameters(cls, kwargs: Dict[str, Any]) -> Dict[str, Any]:
-        result = {}
-        for parameter in cls.PARAMETERS:
-            value = kwargs.get(parameter.name, parameter.default)
-
-            if parameter.is_kwarg and value is None:
-                # skip optional value
-                continue
-
-            result[parameter.name] = parameter.parse(value)
-        return result
+        pass
 
     def __init__(
         self,
@@ -126,12 +116,7 @@ class Connection(AbstractConnection):
         return f'<{self.__class__.__name__}: "{self}">'
 
     async def _on_connection_close(self, closing: asyncio.Future) -> None:
-        try:
-            exc = closing.exception()
-        except asyncio.CancelledError as e:
-            exc = e
-        self.connected.clear()
-        await self.close_callbacks(exc)
+        pass
 
     async def _on_connected(self) -> None:
         self.connected.set()
@@ -255,16 +240,7 @@ class Connection(AbstractConnection):
         reason: str = "",
         timeout: TimeoutType = None,
     ) -> aiormq.spec.Connection.UpdateSecretOk:
-        if self.transport is None:
-            raise RuntimeError("Connection is not ready")
-
-        result = await self.transport.connection.update_secret(
-            new_secret=new_secret,
-            reason=reason,
-            timeout=timeout,
-        )
-        self.url = self.url.with_password(new_secret)
-        return result
+        pass
 
 
 def make_url(
@@ -289,7 +265,6 @@ def make_url(
     kw.update(ssl_options or {})
     kw.update(client_properties or {})
 
-    # sanitize keywords
     kw = {k: v for k, v in kw.items() if v is not None}
 
     return URL.build(
@@ -298,7 +273,6 @@ def make_url(
         port=port,
         user=login,
         password=password,
-        # yarl >= 1.3.0 requires path beginning with slash
         path="/" + virtualhost,
         query=kw,
     )

@@ -27,7 +27,6 @@ log = get_logger(__name__)
 
 
 class RobustChannel(Channel, AbstractRobustChannel):
-    """Channel abstraction"""
 
     QUEUE_CLASS: Type[Queue] = RobustQueue
     EXCHANGE_CLASS: Type[Exchange] = RobustExchange
@@ -103,10 +102,6 @@ class RobustChannel(Channel, AbstractRobustChannel):
         exc = await super()._on_close(closing)
 
         if isinstance(exc, asyncio.CancelledError):
-            # Connection forced close (e.g., stuck connection).
-            # Clear restored but do NOT set _closed - the robust connection
-            # will restore this channel via restore() -> reopen() -> _open()
-            # which properly handles _closed state reset.
             self.__restored.clear()
             return exc
 
@@ -124,7 +119,6 @@ class RobustChannel(Channel, AbstractRobustChannel):
         self,
         exc: Optional[aiormq.abc.ExceptionType] = None,
     ) -> None:
-        # Avoid recovery when channel is explicitely closed using this method
         self.__restored.clear()
         await super().close(exc)
 
@@ -165,22 +159,7 @@ class RobustChannel(Channel, AbstractRobustChannel):
         timeout: TimeoutType = None,
         all_channels: Optional[bool] = None,
     ) -> aiormq.spec.Basic.QosOk:
-        if all_channels is not None:
-            warn('Use "global_" instead of "all_channels"', DeprecationWarning)
-            global_ = all_channels
-
-        await self.ready()
-
-        self._prefetch_count = prefetch_count
-        self._prefetch_size = prefetch_size
-        self._global_qos = global_
-
-        return await super().set_qos(
-            prefetch_count=prefetch_count,
-            prefetch_size=prefetch_size,
-            global_=global_,
-            timeout=timeout,
-        )
+        pass
 
     async def declare_exchange(
         self,
@@ -200,8 +179,6 @@ class RobustChannel(Channel, AbstractRobustChannel):
         Set to False for temporary exchanges that should not be restored.
         """
         await self.ready()
-        # Passive is True so expecting the exchange to be already declared
-        # if we can just return it instead of creating a new class instance
         if passive and name in self._exchanges:
             return self._exchanges[name]
 
@@ -257,8 +234,6 @@ class RobustChannel(Channel, AbstractRobustChannel):
         Set to False for temporary queues that should not be restored.
         """
         await self.ready()
-        # Passive is True so expecting the queue to be already declared
-        # if we can just return it instead of creating a new class instance
         if passive and name and name in self._queues:
             return list(self._queues[name])[0]
 

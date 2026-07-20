@@ -533,8 +533,6 @@ class UnderlayChannel:
         if self.close_callback.finished.is_set():
             return
 
-        # close callbacks must be fired when closing
-        # and should be deleted later to prevent memory leaks
         await self.channel.close(exc)
         await self.close_callback.wait()
 
@@ -769,12 +767,7 @@ class ConnectionParameter:
     is_kwarg: bool = False
 
     def parse(self, value: Optional[str]) -> Any:
-        if value is None:
-            return self.default
-        try:
-            return self.parser(value)
-        except ValueError:
-            return self.default
+        pass
 
 
 class AbstractConnection(PoolInstance, ABC):
@@ -994,12 +987,12 @@ def get_exchange_name(value: Any) -> str:
 
 @get_exchange_name.register(AbstractExchange)
 def _get_exchange_name_from_exchnage(value: AbstractExchange) -> str:
-    return value.name
+    pass
 
 
 @get_exchange_name.register(str)
 def _get_exchange_name_from_str(value: str) -> str:
-    return value
+    pass
 
 
 __all__ = (

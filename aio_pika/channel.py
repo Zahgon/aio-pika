@@ -59,7 +59,6 @@ class ChannelContext(AsyncContextManager, AbstractChannel, ABC):
 
 
 class Channel(ChannelContext):
-    """Channel abstraction"""
 
     QUEUE_CLASS = Queue
     EXCHANGE_CLASS = Exchange
@@ -108,20 +107,11 @@ class Channel(ChannelContext):
 
     @property
     def is_initialized(self) -> bool:
-        """Returns True when the channel has been opened
-        and ready for interaction"""
-        return self._channel is not None
+        pass
 
     @property
     def is_closed(self) -> bool:
-        """Returns True when the channel has been closed from the broker
-        side or after the close() method has been called."""
-        if not self.is_initialized or self._closed.done():
-            return True
-        channel = self._channel
-        if channel is None:
-            return True
-        return channel.channel.is_closed
+        pass
 
     async def close(
         self,
@@ -141,7 +131,7 @@ class Channel(ChannelContext):
             self._closed.set_result(True)
 
     def closed(self) -> Awaitable[Literal[True]]:
-        return self._closed
+        pass
 
     async def get_underlay_channel(self) -> aiormq.abc.AbstractChannel:
 
@@ -164,11 +154,7 @@ class Channel(ChannelContext):
 
     @property
     def number(self) -> Optional[int]:
-        if self._channel is None:
-            return self._channel_number
-
-        underlay_channel: UnderlayChannel = self._channel
-        return underlay_channel.channel.number
+        pass
 
     def __str__(self) -> str:
         return "{}".format(self.number or "Not initialized channel")
@@ -238,15 +224,14 @@ class Channel(ChannelContext):
         _: Optional[AbstractChannel],
         exc: Optional[BaseException],
     ) -> None:
-        if not self._closed.done():
-            self._closed.set_result(True)
+        pass
 
     async def _on_initialized(self) -> None:
         channel = await self.get_underlay_channel()
         channel.on_return_callbacks.add(self._on_return)
 
     def _on_return(self, message: aiormq.abc.DeliveredMessage) -> None:
-        self.return_callbacks(IncomingMessage(message, no_ack=True))
+        pass
 
     async def reopen(self) -> None:
         log.debug("Start reopening channel %r", self)
@@ -254,8 +239,6 @@ class Channel(ChannelContext):
 
     def __del__(self) -> None:
         with contextlib.suppress(AttributeError, RuntimeError):
-            # might raise AttributeError if Exception was raised in __init__
-            # or RuntimeError if the event loop is already closed
             if not self._closed.done():
                 self._closed.set_result(True)
 
@@ -319,35 +302,7 @@ class Channel(ChannelContext):
         *,
         ensure: bool = True,
     ) -> AbstractExchange:
-        """
-        With ``ensure=True``, it's a shortcut for
-        ``.declare_exchange(..., passive=True)``; otherwise, it returns an
-        exchange instance without checking its existence.
-
-        When the exchange does not exist, if ``ensure=True``, will raise
-        :class:`aio_pika.exceptions.ChannelClosed`.
-
-        Use this method in a separate channel (or as soon as channel created).
-        This is only a way to get an exchange without declaring a new one.
-
-        :param name: exchange name
-        :param ensure: ensure that the exchange exists
-        :return: :class:`aio_pika.exchange.Exchange` instance
-        :raises: :class:`aio_pika.exceptions.ChannelClosed` instance
-        """
-
-        if ensure:
-            return await self.declare_exchange(name=name, passive=True)
-        else:
-            return self.EXCHANGE_CLASS(
-                channel=self,
-                name=name,
-                durable=False,
-                auto_delete=False,
-                internal=False,
-                passive=True,
-                arguments=None,
-            )
+        pass
 
     async def declare_queue(
         self,
@@ -399,35 +354,7 @@ class Channel(ChannelContext):
         *,
         ensure: bool = True,
     ) -> AbstractQueue:
-        """
-        With ``ensure=True``, it's a shortcut for
-        ``.declare_queue(..., passive=True)``; otherwise, it returns a
-        queue instance without checking its existence.
-
-        When the queue does not exist, if ``ensure=True``, will raise
-        :class:`aio_pika.exceptions.ChannelClosed`.
-
-        Use this method in a separate channel (or as soon as channel created).
-        This is only a way to get a queue without declaring a new one.
-
-        :param name: queue name
-        :param ensure: ensure that the queue exists
-        :return: :class:`aio_pika.queue.Queue` instance
-        :raises: :class:`aio_pika.exceptions.ChannelClosed` instance
-        """
-
-        if ensure:
-            return await self.declare_queue(name=name, passive=True)
-        else:
-            return self.QUEUE_CLASS(
-                channel=self,
-                name=name,
-                durable=False,
-                exclusive=False,
-                auto_delete=False,
-                arguments=None,
-                passive=True,
-            )
+        pass
 
     async def set_qos(
         self,
@@ -437,18 +364,7 @@ class Channel(ChannelContext):
         timeout: TimeoutType = None,
         all_channels: Optional[bool] = None,
     ) -> aiormq.spec.Basic.QosOk:
-        if all_channels is not None:
-            warn('Use "global_" instead of "all_channels"', DeprecationWarning)
-            global_ = all_channels
-
-        channel = await self.get_underlay_channel()
-
-        return await channel.basic_qos(
-            prefetch_count=prefetch_count,
-            prefetch_size=prefetch_size,
-            global_=global_,
-            timeout=timeout,
-        )
+        pass
 
     async def queue_delete(
         self,
@@ -483,16 +399,10 @@ class Channel(ChannelContext):
         )
 
     def transaction(self) -> Transaction:
-        if self.publisher_confirms:
-            raise RuntimeError(
-                "Cannot create transaction when publisher confirms are enabled",
-            )
-
-        return Transaction(self)
+        pass
 
     async def flow(self, active: bool = True) -> aiormq.spec.Channel.FlowOk:
-        channel = await self.get_underlay_channel()
-        return await channel.flow(active=active)
+        pass
 
 
 __all__ = ("Channel",)
